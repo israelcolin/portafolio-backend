@@ -1,4 +1,4 @@
-const express = require('express');
+  const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 
@@ -134,4 +134,8 @@ app.post('/dividendos', async (req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(3000, () => console.log('Servidor en puerto 3000'));
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log('Servidor corriendo en puerto', PORT);
+});

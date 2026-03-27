@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Portafolio</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+</head>
+
+<body>
+
+<nav>
+  <div class="nav-wrapper">
+    <a href="#" class="brand-logo">Portafolio</a>
+    <a href="#" data-target="menu" class="sidenav-trigger">
+      ☰
+    </a>
+  </div>
+</nav>
+
+<ul class="sidenav" id="menu">
+  <li><a href="#" onclick="loadEmisoras()">Emisoras</a></li>
+  <li><a href="#" onclick="loadCuentas()">Cuentas</a></li>
+</ul>
+
+<div class="container">
+  <h5 id="titulo">Emisoras</h5>
+
+  <div class="input-field">
+    <input id="nombre">
+    <label>Nombre</label>
+  </div>
+
+  <button class="btn" onclick="guardar()">Guardar</button>
+
+  <ul id="lista" class="collection"></ul>
+
+  <canvas id="grafica"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const API = 'http://localhost:3000';
+let modo = 'emisoras';
+
+document.addEventListener('DOMContentLoaded', () => {
+  M.Sidenav.init(document.querySelectorAll('.sidenav'));
+  loadEmisoras();
+});
+
+async function loadEmisoras() {
+  modo = 'emisoras';
+  const res = await fetch(API + '/emisoras');
+  const data = await res.json();
+  render(data);
+}
+
+async function loadCuentas() {
+  modo = 'cuentas';
+  const res = await fetch(API + '/cuentas');
+  const data = await res.json();
+  render(data);
+}
+
+function render(data) {
+  const lista = document.getElementById('lista');
+  lista.innerHTML = '';
+
+  data.forEach(e => {
+    lista.innerHTML += `<li class="collection-item">${e.nombre}</li>`;
+  });
+
+  grafica(data);
+}
+
+async function guardar() {
+  const nombre = document.getElementById('nombre').value;
+
+  await fetch(API + '/' + modo, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre })
+  });
+
+  modo === 'emisoras' ? loadEmisoras() : loadCuentas();
+}
+
+function grafica(data) {
+  new Chart(document.getElementById('grafica'), {
+    type: 'pie',
+    data: {
+      labels: data.map(x => x.nombre),
+      datasets: [{
+        data: data.map(() => 1)
+      }]
+    }
+  });
+}
+</script>
+
+</body>
+</html>
