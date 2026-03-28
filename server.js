@@ -6,6 +6,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+console.log("🔥 Archivo cargando...");
+
 // 🔐 CONFIGURA ESTO
 const supabase = createClient(
   'https://lebcblfmigvgrojydluz.supabase.co',
@@ -74,37 +76,6 @@ app.post('/compras', async (req, res) => {
 });
 
 // =====================
-// VENTAS
-// =====================
-app.post('/ventas', async (req, res) => {
-  const { emisora_id, cuenta_id, precio, titulos, fecha } = req.body;
-
-  const { data: pos } = await supabase
-    .from('posiciones')
-    .select('*')
-    .eq('emisora_id', emisora_id)
-    .eq('cuenta_id', cuenta_id)
-    .single();
-
-  if (!pos || pos.titulos < titulos) {
-    return res.status(400).json({ error: 'No hay títulos suficientes' });
-  }
-
-  const total = precio * titulos;
-
-  await supabase.from('ventas').insert([{
-    emisora_id, cuenta_id, precio_venta: precio, titulos, fecha, total
-  }]);
-
-  await supabase.from('posiciones')
-    .update({ titulos: pos.titulos - titulos })
-    .eq('emisora_id', emisora_id)
-    .eq('cuenta_id', cuenta_id);
-
-  res.json({ ok: true });
-});
-
-// =====================
 // DIVIDENDOS
 // =====================
 app.post('/dividendos', async (req, res) => {
@@ -165,6 +136,10 @@ app.get('/disponibles/:cuenta_id', async (req, res) => {
 app.post('/ventas', async (req, res) => {
   const { compra_id, titulos, precio_venta } = req.body;
 
+  if (!compra_id || !titulos || !precio_venta) {
+    return res.status(400).json({ error: "Datos incompletos" });
+  }
+
   const { data: compra } = await supabase
     .from('compras')
     .select('*')
@@ -173,12 +148,26 @@ app.post('/ventas', async (req, res) => {
 
   const rendimiento = (precio_venta - compra.precio_compra) * titulos;
 
-  await supabase.from('ventas').insert([{
-    compra_id,
-    titulos,
-    precio_venta,
-    rendimiento
-  }]);
+  const total = precio_venta * titulos;
+
+const { data: ventaInsert, error: errorVenta } = await supabase
+  .from('ventas')
+  .insert([{
+    emisora_id: compra.emisora_id,
+    cuenta_id: compra.cuenta_id,
+    fecha: new Date(),
+    precio_venta: Number(precio_venta),
+    titulos: Number(titulos),
+    total
+  }])
+  .select();
+
+if (errorVenta) {
+  console.error("Error insertando venta:", errorVenta);
+  return res.status(500).json(errorVenta);
+}
+
+console.log("Venta insertada:", ventaInsert);
 
   await supabase.from('compras')
     .update({
@@ -186,28 +175,119 @@ app.post('/ventas', async (req, res) => {
     })
     .eq('id', compra_id);
 
+
+    // 🔽 obtener posición actual
+const { data: pos } = await supabase
+  .from('posiciones')
+  .select('*')
+  .eq('cuenta_id', compra.cuenta_id)
+  .eq('emisora_id', compra.emisora_id)
+  .single();
+
+const nuevosTitulos = pos.titulos - titulos;
+
+// 🔥 AQUÍ VA TU IF
+if (!pos) {
+  return res.status(400).json({ error: "Posición no encontrada" });
+}
+if (nuevosTitulos <= 0) {
+  // eliminar registro si ya no hay títulos
+  await supabase
+    .from('posiciones')
+    .delete()
+    .eq('id', pos.id);
+} else {
+  // actualizar normalmente
+  await supabase
+    .from('posiciones')
+    .update({ titulos: nuevosTitulos })
+    .eq('id', pos.id);
+}
+
   res.json({ ok: true });
 });
 
 // =====================
 // DASHBOARD
 // =====================
-app.get('/dashboard', async (req, res) => {
 
-  const { data, error } = await supabase
-    .from('posiciones')
+app.get('/dashboard-financiero', async (req, res) => {
+
+  // compras activas
+  const { data: compras } = await supabase
+    .from('compras')
     .select(`
+      precio_compra,
       titulos,
+      titulos_disponibles,
+      cuenta_id,
+      emisora_id,
       cuentas(nombre),
       emisoras(nombre)
     `);
 
-  if (error) return res.status(500).json(error);
+  // ventas
+  const { data: ventas, error: errorVentas } = await supabase
+  .from('ventas')
+  .select(`
+    cuenta_id,
+    emisora_id,
+    precio_venta,
+    titulos,
+    total
+  `);
 
-  res.json(data);
+if (errorVentas) {
+  console.error("Error ventas:", errorVentas);
+  return res.status(500).json(errorVentas);
+}
+
+  let totalInvertido = 0;
+  let totalActual = 0;
+
+  let porCuenta = {};
+  let porEmisora = {};
+  let gananciasCuenta = {};
+
+  // 📊 compras
+  compras.forEach(c => {
+    const invertido = c.precio_compra * c.titulos;
+    const actual = c.precio_compra * c.titulos_disponibles;
+
+    totalInvertido += invertido;
+    totalActual += actual;
+
+    const cuenta = c.cuentas?.nombre || 'Sin cuenta';
+    const emisora = c.emisoras?.nombre || 'Sin emisora';
+
+    porCuenta[cuenta] = (porCuenta[cuenta] || 0) + actual;
+    porEmisora[emisora] = (porEmisora[emisora] || 0) + actual;
+  });
+
+const comprasSafe = compras || [];
+const ventasSafe = ventas || [];
+  
+  // 💰 ventas
+ ventasSafe.forEach(v => {
+  const cuenta = v.cuenta_id;
+
+  // aproximación: total venta (puedes mejorar luego)
+  gananciasCuenta[cuenta] = (gananciasCuenta[cuenta] || 0) + v.total;
+});
+
+  res.json({
+    totalInvertido,
+    totalActual,
+    totalGanancia: totalActual - totalInvertido,
+    porCuenta,
+    porEmisora,
+    gananciasCuenta,
+    compras
+  });
 });
 
 const PORT = process.env.PORT || 3000;
+console.log("🔥 Antes de levantar server...");
 
 app.listen(PORT, () => {
   console.log('Servidor corriendo en puerto', PORT);
