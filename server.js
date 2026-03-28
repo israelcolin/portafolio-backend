@@ -44,12 +44,12 @@ app.post('/cuentas', async (req, res) => {
 // COMPRAS
 // =====================
 app.post('/compras', async (req, res) => {
-  const { emisora_id, cuenta_id, precio, titulos, fecha } = req.body;
+  const { emisora_id, cuenta_id, precio, titulos, fecha, titulos_disponibles } = req.body;
   const total = precio * titulos;
 
   // guardar compra
   await supabase.from('compras').insert([{
-    emisora_id, cuenta_id, precio_compra: precio, titulos, fecha, total
+    emisora_id, cuenta_id, precio_compra: precio, titulos, fecha, total, titulos_disponibles
   }]);
 
   // actualizar posiciones
@@ -132,6 +132,79 @@ app.post('/dividendos', async (req, res) => {
   }
 
   res.json({ ok: true });
+});
+
+// =====================
+// DISPONIBLES POR CUENTA
+// =====================
+app.get('/disponibles/:cuenta_id', async (req, res) => {
+  const { cuenta_id } = req.params;
+
+  const { data, error } = await supabase
+    .from('compras')
+    .select(`
+      id,
+      emisora_id,
+      precio_compra,
+      fecha,
+      titulos_disponibles,
+      emisoras(nombre)
+    `)
+    .eq('cuenta_id', cuenta_id)
+    .gt('titulos_disponibles', 0)
+    .order('fecha', { ascending: true });
+
+  if (error) return res.status(500).json(error);
+
+  res.json(data);
+});
+
+// =====================
+// VENTAS
+// =====================
+app.post('/ventas', async (req, res) => {
+  const { compra_id, titulos, precio_venta } = req.body;
+
+  const { data: compra } = await supabase
+    .from('compras')
+    .select('*')
+    .eq('id', compra_id)
+    .single();
+
+  const rendimiento = (precio_venta - compra.precio_compra) * titulos;
+
+  await supabase.from('ventas').insert([{
+    compra_id,
+    titulos,
+    precio_venta,
+    rendimiento
+  }]);
+
+  await supabase.from('compras')
+    .update({
+      titulos_disponibles: compra.titulos_disponibles - titulos
+    })
+    .eq('id', compra_id);
+
+  res.json({ ok: true });
+});
+
+// =====================
+// DASHBOARD
+// =====================
+app.get('/dashboard', async (req, res) => {
+
+  const { data, error } = await supabase
+    .from('posiciones')
+    .select(`
+      titulos,
+      cuentas(nombre),
+      emisoras(nombre)
+    `);
+
+  if (error) return res.status(500).json(error);
+
+  res.json(data);
 });
 
 const PORT = process.env.PORT || 3000;

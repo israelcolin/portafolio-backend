@@ -4,6 +4,7 @@
   <title>Portafolio</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 
 <body>
@@ -12,90 +13,602 @@
   <div class="nav-wrapper">
     <a href="#" class="brand-logo">Portafolio</a>
     <a href="#" data-target="menu" class="sidenav-trigger">
-      ☰
+        <i class="material-icons" style="font-size: 32px;">menu</i>
     </a>
   </div>
 </nav>
 
 <ul class="sidenav" id="menu">
-  <li><a href="#" onclick="loadEmisoras()">Emisoras</a></li>
-  <li><a href="#" onclick="loadCuentas()">Cuentas</a></li>
+  <li><a href="#!" onclick="show('emisoras')">Emisoras</a></li>
+  <li><a href="#!" onclick="show('cuentas')">Cuentas</a></li>
+  <li><a href="#!" onclick="show('compras')">Compras</a></li>
+  <li><a href="#!" onclick="show('ventas')">Ventas</a></li>
+  <li><a href="#!" onclick="show('dashboard')">Dashboard</a></li>
 </ul>
 
 <div class="container">
-  <h5 id="titulo">Emisoras</h5>
 
-  <div class="input-field">
-    <input id="nombre">
-    <label>Nombre</label>
+  <!-- EMISORAS -->
+  <div id="emisoras" class="modulo">
+    <h5>Emisoras</h5>
+
+    <div class="input-field">
+      <input id="emisora_nombre" type="text">
+      <label for="emisora_nombre">Nombre Emisora</label>
+    </div>
+
+    <button class="btn" onclick="guardarEmisora()">Guardar</button>
+
+    <ul id="lista_emisoras" class="collection"></ul>
   </div>
 
-  <button class="btn" onclick="guardar()">Guardar</button>
+  <!-- CUENTAS -->
+  <div id="cuentas" class="modulo" style="display:none">
+    <h5>Cuentas</h5>
 
-  <ul id="lista" class="collection"></ul>
+    <div class="input-field">
+      <input id="cuenta_nombre" type="text">
+      <label for="cuenta_nombre">Nombre Cuenta</label>
+    </div>
 
-  <canvas id="grafica"></canvas>
+    <button class="btn" onclick="guardarCuenta()">Guardar</button>
+
+    <ul id="lista_cuentas" class="collection"></ul>
+  </div>
+
+  <!-- COMPRAS -->
+  <div id="compras" class="modulo" style="display:none">
+    <h5>Compra de Emisoras</h5>
+
+    <div class="input-field">
+      <select id="compra_emisora"></select>
+      <label>Emisora</label>
+    </div>
+
+    <div class="input-field">
+      <select id="compra_cuenta"></select>
+      <label>Cuenta</label>
+    </div>
+
+    <div class="input-field">
+      <input id="precio" type="number">
+      <label for="precio">Precio</label>
+    </div>
+
+    <div class="input-field">
+      <input id="titulos" type="number">
+      <label for="titulos">Número de títulos</label>
+    </div>
+
+    <div class="input-field">
+      <input type="text" id="fecha_compra" class="datepicker">
+      <label for="fecha_compra">Fecha de compra</label>
+    </div>
+
+    <button class="btn" onclick="guardarCompra()">Guardar Compra</button>
+  </div>
+
+  <!-- VENTAS -->
+  <div id="ventas" class="modulo" style="display:none">
+
+    <h5>Ventas</h5>
+
+    <!-- CUENTA -->
+    <div class="input-field">
+      <select id="venta_cuenta" onchange="cargarDisponibles()"></select>
+      <label>Cuenta</label>
+    </div>
+
+    <!-- TABLA LOTES -->
+    <table class="striped">
+      <thead>
+        <tr>
+          <th>Emisora</th>
+          <th>Fecha</th>
+          <th>Precio Compra</th>
+          <th>Títulos</th>
+        </tr>
+      </thead>
+      <tbody id="tabla_lotes"></tbody>
+    </table>
+
+    <!-- INPUT VENTA -->
+    <div class="input-field">
+      <input id="venta_precio" type="number">
+      <label>Precio de venta</label>
+    </div>
+
+    <div class="input-field">
+      <input id="venta_titulos" type="number">
+      <label>Títulos a vender</label>
+    </div>
+
+    <button class="btn" onclick="simularVenta()">Simular</button>
+    <button class="btn red" onclick="ejecutarVenta()">Vender</button>
+
+    <!-- RESULTADO -->
+    <h6 id="resultado"></h6>
+
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="modulo" style="display:none">
+    <h5>Dashboard</h5>
+    <!-- RESUMEN -->
+    <div class="row">
+      <div class="col s6">
+        <div class="card green lighten-4">
+          <div class="card-content">
+            <span class="card-title">Total Títulos</span>
+            <h5 id="total_titulos">0</h5>
+          </div>
+        </div>
+      </div>
+
+      <div class="col s6">
+        <div class="card blue lighten-4">
+          <div class="card-content">
+            <span class="card-title">Total Emisoras</span>
+            <h5 id="total_emisoras">0</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAFICAS -->
+    <div class="row">
+      <div class="col s12">
+        <canvas id="grafica_emisoras"></canvas>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col s12">
+        <canvas id="grafica_cuentas"></canvas>
+      </div>
+    </div>
+
+  </div>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-const API = 'http://localhost:3000';
-let modo = 'emisoras';
+const API = 'https://portafolio-backend-4j29.onrender.com';
 
 document.addEventListener('DOMContentLoaded', () => {
   M.Sidenav.init(document.querySelectorAll('.sidenav'));
-  loadEmisoras();
+
+   // 🔥 Inicializar calendario
+  M.Datepicker.init(document.querySelectorAll('.datepicker'), {
+    format: 'yyyy-mm-dd',   // 👈 compatible con tu backend
+    autoClose: true
+  });
+
+  show('emisoras');
 });
 
+// =======================
+// NAVEGACIÓN
+// =======================
+function show(modulo) {
+  // 🔥 cerrar sidenav automáticamente
+  const sidenav = document.querySelector('.sidenav');
+  const instance = M.Sidenav.getInstance(sidenav);
+  if (instance) instance.close();
+
+  // cambiar vista
+  document.querySelectorAll('.modulo').forEach(m => m.style.display = 'none');
+  document.getElementById(modulo).style.display = 'block';
+
+  if (modulo === 'emisoras') loadEmisoras();
+  if (modulo === 'cuentas') loadCuentas();
+  if (modulo === 'compras') cargarCombos();
+  if (modulo === 'ventas') loadVentas();
+  if (modulo === 'dashboard') loadDashboard();
+
+  // 🔥 reinicializar datepicker
+    M.Datepicker.init(document.querySelectorAll('.datepicker'), {
+      format: 'yyyy-mm-dd',
+      autoClose: true
+    });
+}
+
+// =======================
+// EMISORAS
+// =======================
 async function loadEmisoras() {
-  modo = 'emisoras';
-  const res = await fetch(API + '/emisoras');
-  const data = await res.json();
-  render(data);
+  try {
+    const res = await fetch(API + '/emisoras');
+    const data = await res.json();
+
+    const lista = document.getElementById('lista_emisoras');
+    lista.innerHTML = '';
+
+    data.forEach(e => {
+      lista.innerHTML += `<li class="collection-item">${e.nombre}</li>`;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error cargando emisoras");
+  }
 }
 
+async function guardarEmisora() {
+  try {
+    const input = document.getElementById('emisora_nombre');
+    const nombre = input.value;
+
+    if (!nombre) return alert("Escribe un nombre");
+
+    console.log("Enviando:", nombre);
+
+    const res = await fetch(API + '/emisoras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre })
+    });
+
+    console.log("Status:", res.status);
+
+    const data = await res.text(); // 👈 IMPORTANTE
+    console.log("Respuesta RAW:", data);
+
+    if (!res.ok) throw new Error(data);
+
+    input.value = '';
+    M.updateTextFields();
+
+    loadEmisoras();
+
+  } catch (err) {
+    console.error("ERROR COMPLETO:", err);
+    alert("Error al guardar emisora");
+  }
+}
+
+// =======================
+// CUENTAS
+// =======================
 async function loadCuentas() {
-  modo = 'cuentas';
-  const res = await fetch(API + '/cuentas');
-  const data = await res.json();
-  render(data);
+  try {
+    const res = await fetch(API + '/cuentas');
+    const data = await res.json();
+
+    const lista = document.getElementById('lista_cuentas');
+    lista.innerHTML = '';
+
+    data.forEach(e => {
+      lista.innerHTML += `<li class="collection-item">${e.nombre}</li>`;
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("Error cargando cuentas");
+  }
 }
 
-function render(data) {
-  const lista = document.getElementById('lista');
-  lista.innerHTML = '';
+async function guardarCuenta() {
+  try {
+    const input = document.getElementById('cuenta_nombre');
+    const nombre = input.value;
 
-  data.forEach(e => {
-    lista.innerHTML += `<li class="collection-item">${e.nombre}</li>`;
-  });
+    if (!nombre) return alert("Escribe un nombre");
 
-  grafica(data);
+    const res = await fetch(API + '/cuentas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre })
+    });
+
+    if (!res.ok) throw new Error("Error backend");
+
+    input.value = '';
+    M.updateTextFields();
+
+    loadCuentas();
+
+  } catch (err) {
+    console.error(err);
+    alert("Error al guardar cuenta");
+  }
 }
 
-async function guardar() {
-  const nombre = document.getElementById('nombre').value;
+async function cargarCombos() {
+  try {
+    // traer emisoras
+    const resE = await fetch(API + '/emisoras');
+    const emisoras = await resE.json();
 
-  await fetch(API + '/' + modo, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombre })
-  });
+    const selectE = document.getElementById('compra_emisora');
+    selectE.innerHTML = '<option value="" disabled selected>Selecciona emisora</option>';
 
-  modo === 'emisoras' ? loadEmisoras() : loadCuentas();
+    emisoras.forEach(e => {
+      selectE.innerHTML += `<option value="${e.id}">${e.nombre}</option>`;
+    });
+
+    // traer cuentas
+    const resC = await fetch(API + '/cuentas');
+    const cuentas = await resC.json();
+
+    const selectC = document.getElementById('compra_cuenta');
+    selectC.innerHTML = '<option value="" disabled selected>Selecciona cuenta</option>';
+
+    cuentas.forEach(c => {
+      selectC.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+    });
+
+    // 🔥 IMPORTANTE (Materialize)
+    M.FormSelect.init(document.querySelectorAll('select'));
+
+  } catch (err) {
+    console.error(err);
+    alert("Error cargando combos");
+  }
 }
 
-function grafica(data) {
-  new Chart(document.getElementById('grafica'), {
-    type: 'pie',
-    data: {
-      labels: data.map(x => x.nombre),
-      datasets: [{
-        data: data.map(() => 1)
-      }]
+async function guardarCompra() {
+  try {
+    const emisora_id = document.getElementById('compra_emisora').value;
+    const cuenta_id = document.getElementById('compra_cuenta').value;
+    const precio = document.getElementById('precio').value;
+    const titulos = document.getElementById('titulos').value;
+    const fecha = document.getElementById('fecha_compra').value;
+    
+
+    if (!emisora_id || !cuenta_id || !precio || !titulos || !fecha) {
+      return toastError("Completa todos los campos");
     }
+
+    const res = await fetch(API + '/compras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        emisora_id,
+        cuenta_id,
+        precio,
+        titulos,
+        fecha,
+        titulos_disponibles: titulos
+      })
+    });
+
+    const data = await res.text();
+    console.log(data);
+
+    if (!res.ok) throw new Error(data);
+
+    // ✅ limpiar inputs
+    document.getElementById('precio').value = '';
+    document.getElementById('titulos').value = '';
+    document.getElementById('fecha_compra').value = '';
+
+    // ✅ limpiar selects
+    resetSelect('compra_emisora');
+    resetSelect('compra_cuenta');
+    const dp = M.Datepicker.getInstance(document.getElementById('fecha_compra'));
+    if (dp) dp.setDate(null);
+
+    M.updateTextFields();
+
+    toastSuccess("Compra guardada correctamente");
+
+  } catch (err) {
+    console.error(err);
+    toastError("Error al guardar compra");
+  }
+}
+
+function resetSelect(id) {
+  const select = document.getElementById(id);
+  select.selectedIndex = 0;
+  M.FormSelect.init(select);
+}
+
+function toastSuccess(msg) {
+  M.toast({
+    html: msg,
+    classes: 'green lighten-2',
+    displayLength: 3000
   });
+}
+
+function toastError(msg) {
+  M.toast({
+    html: msg,
+    classes: 'red lighten-2',
+    displayLength: 3000
+  });
+}
+
+let lotes = [];
+
+async function loadVentas() {
+  try {
+    // 🔄 limpiar estado
+    lotes = [];
+    document.getElementById('tabla_lotes').innerHTML = '';
+    document.getElementById('resultado').innerHTML = '';
+
+    // 🔽 cargar cuentas
+    const res = await fetch(API + '/cuentas');
+    const cuentas = await res.json();
+
+    const select = document.getElementById('venta_cuenta');
+    select.innerHTML = '<option value="" disabled selected>Selecciona cuenta</option>';
+
+    cuentas.forEach(c => {
+      select.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+    });
+
+    // 🔥 inicializar select
+    M.FormSelect.init(select);
+
+  } catch (err) {
+    console.error(err);
+    toastError("Error cargando ventas");
+  }
+}
+
+async function cargarDisponibles() {
+  const cuenta_id = document.getElementById('venta_cuenta').value;
+
+  const res = await fetch(API + '/disponibles/' + cuenta_id);
+  lotes = await res.json();
+
+  const tabla = document.getElementById('tabla_lotes');
+  tabla.innerHTML = '';
+
+  lotes.forEach(l => {
+    tabla.innerHTML += `
+      <tr>
+        <td>${l.emisoras.nombre}</td>
+        <td>${l.fecha}</td>
+        <td>${l.precio_compra}</td>
+        <td>${l.titulos_disponibles}</td>
+      </tr>
+    `;
+  });
+}
+
+function simularVenta() {
+  const precioVenta = parseFloat(document.getElementById('venta_precio').value);
+  let titulosVenta = parseInt(document.getElementById('venta_titulos').value);
+
+  let totalCosto = 0;
+  let totalVenta = 0;
+
+  let detalle = [];
+
+  for (let lote of lotes) {
+    if (titulosVenta <= 0) break;
+
+    const usados = Math.min(lote.titulos_disponibles, titulosVenta);
+
+    const costo = usados * lote.precio_compra;
+    const venta = usados * precioVenta;
+
+    detalle.push({
+      emisora: lote.emisoras.nombre,
+      usados,
+      costo,
+      venta,
+      rendimiento: venta - costo
+    });
+
+    totalCosto += costo;
+    totalVenta += venta;
+
+    titulosVenta -= usados;
+  }
+
+  const ganancia = totalVenta - totalCosto;
+
+  const color = ganancia >= 0 ? 'green-text' : 'red-text';
+
+  document.getElementById('resultado').innerHTML = `
+    <b class="${color}">
+      Resultado: ${ganancia.toFixed(2)}
+    </b>
+  `;
+
+  console.log("Detalle:", detalle);
+}
+
+async function ejecutarVenta() {
+  const precioVenta = parseFloat(document.getElementById('venta_precio').value);
+  let titulosVenta = parseInt(document.getElementById('venta_titulos').value);
+
+  for (let lote of lotes) {
+    if (titulosVenta <= 0) break;
+
+    const usados = Math.min(lote.titulos_disponibles, titulosVenta);
+
+    await fetch(API + '/ventas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        compra_id: lote.id,
+        titulos: usados,
+        precio_venta: precioVenta
+      })
+    });
+
+    titulosVenta -= usados;
+  }
+
+  toastSuccess("Venta realizada");
+  cargarDisponibles();
+}
+
+async function loadDashboard() {
+  try {
+    const res = await fetch(API + '/dashboard');
+    const data = await res.json();
+
+    let totalTitulos = 0;
+
+    let emisoras = {};
+    let cuentas = {};
+
+    data.forEach(d => {
+      totalTitulos += d.titulos;
+
+      // emisoras
+      const e = d.emisoras.nombre;
+      emisoras[e] = (emisoras[e] || 0) + d.titulos;
+
+      // cuentas
+      const c = d.cuentas.nombre;
+      cuentas[c] = (cuentas[c] || 0) + d.titulos;
+    });
+
+    document.getElementById('total_titulos').innerText = totalTitulos;
+    document.getElementById('total_emisoras').innerText = Object.keys(emisoras).length;
+
+    graficaPie('grafica_emisoras', emisoras);
+    graficaPie('grafica_cuentas', cuentas);
+
+  } catch (err) {
+    console.error(err);
+    toastError("Error cargando dashboard");
+  }
+}
+
+async function loadDashboard() {
+  try {
+    const res = await fetch(API + '/dashboard');
+    const data = await res.json();
+
+    let totalTitulos = 0;
+
+    let emisoras = {};
+    let cuentas = {};
+
+    data.forEach(d => {
+      totalTitulos += d.titulos;
+
+      // emisoras
+      const e = d.emisoras.nombre;
+      emisoras[e] = (emisoras[e] || 0) + d.titulos;
+
+      // cuentas
+      const c = d.cuentas.nombre;
+      cuentas[c] = (cuentas[c] || 0) + d.titulos;
+    });
+
+    document.getElementById('total_titulos').innerText = totalTitulos;
+    document.getElementById('total_emisoras').innerText = Object.keys(emisoras).length;
+
+    graficaPie('grafica_emisoras', emisoras);
+    graficaPie('grafica_cuentas', cuentas);
+
+  } catch (err) {
+    console.error(err);
+    toastError("Error cargando dashboard");
+  }
 }
 </script>
 
